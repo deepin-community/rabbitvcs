@@ -1,0 +1,3 @@
+Test-Command: rabbitvcs about
+Depends: @
+Restrictions: superficial
