@@ -1,0 +1,16 @@
+Description: Fix the call to "gio trash"
+ Otherwise, it searches the PATH for a program named "gio trash".
+Bug-Debian: https://bugs.debian.org/969772
+Forwarded: no
+
+--- a/rabbitvcs/util/helper.py
++++ b/rabbitvcs/util/helper.py
+@@ -664,7 +664,7 @@
+         else:
+             # If the gvfs-trash program is not found, an OSError exception will
+             # be thrown, and rm will be used instead
+-            retcode = subprocess.call(["gio trash", abspath])
++            retcode = subprocess.call(["gio","trash", abspath])
+             if retcode:
+                 permanent_delete = True
+     except OSError:
