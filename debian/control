@@ -8,6 +8,7 @@ Build-Depends: debhelper-compat (= 13),
                gtk-update-icon-cache,
                python3-all,
                python3-configobj,
+               python3-dev,
                python3-setuptools
 Build-Depends-Indep: pkgconf
 Standards-Version: 4.7.0
@@ -62,14 +63,14 @@ Description: Thunar extension for RabbitVCS
  straightforward access to the version control systems SVN (Subversion)
  and Git. This is the extension for thunar file manager
 
-Package: rabbitvcs-nautilus
+Package: rabbitvcs-dfm
 Architecture: all
-Depends: gir1.2-gtk-4.0,
-         nautilus (>= 43),
-         python3-nautilus (>= 4),
-         rabbitvcs-core (>= 0.15),
+Depends: dde-file-manager (>= 6.0),
+         rabbitvcs-core (>= 0.19),
+         python3-dbus,
          ${misc:Depends}
-Description: Nautilus extension for RabbitVCS
+Description: dde-file-manager extension for RabbitVCS
  RabbitVCS is a set of graphical tools written to provide simple and
  straightforward access to the version control systems SVN (Subversion)
- and Git. This is the extension for the Nautilus file manager.
+ and Git. This is the extension for the dde-file-manager (Deepin File
+ Manager).
