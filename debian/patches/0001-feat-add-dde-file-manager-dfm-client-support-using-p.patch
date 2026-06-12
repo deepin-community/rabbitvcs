@@ -1,0 +1,399 @@
+From 61af923a5b4dc970d2766a8932b3c1164a9f2a07 Mon Sep 17 00:00:00 2001
+From: lichenggang <lichenggang@uniontech.com>
+Date: Thu, 11 Jun 2026 21:46:52 +0800
+Subject: [PATCH] feat: add dde-file-manager (dfm) client support using pure
+ Python context menus
+
+---
+ clients/dfm/rabbitvcs-dfm-action  |  55 ++++++
+ clients/dfm/rabbitvcs-dfm.conf    | 294 ++++++++++++++++++++++++++++++
+ rabbitvcs/clients/__init__.py     |   1 +
+ rabbitvcs/clients/dfm/__init__.py |   1 +
+ 8 files changed, 374 insertions(+), 12 deletions(-)
+ create mode 100644 clients/dfm/rabbitvcs-dfm-action
+ create mode 100644 clients/dfm/rabbitvcs-dfm.conf
+ create mode 100644 debian/rabbitvcs-dfm.install
+ create mode 100644 rabbitvcs/clients/__init__.py
+ create mode 100644 rabbitvcs/clients/dfm/__init__.py
+
+diff --git a/clients/dfm/rabbitvcs-dfm-action b/clients/dfm/rabbitvcs-dfm-action
+new file mode 100644
+index 0000000..5819fee
+--- /dev/null
++++ b/clients/dfm/rabbitvcs-dfm-action
+@@ -0,0 +1,58 @@
++#!/usr/bin/env python3
++#
++# RabbitVCS dde-file-manager Action Handler
++#
++# This script is called by the dde-file-manager custom menu
++# system (.conf files) to execute VCS operations.
++#
++# Usage: rabbitvcs-dfm-action <module> [path1] [path2] ...
++#
++# Copyright (C) 2024 by RabbitVCS Contributors
++#
++# RabbitVCS is free software; you can redistribute it and/or modify
++# it under the terms of the GNU General Public License as published by
++# the Free Software Foundation; either version 2 of the License, or
++# (at your option) any later version.
++#
++
++import os
++import sys
++
++from rabbitvcs.util.helper import launch_ui_window
++from rabbitvcs.util._locale import initialize_locale
++from rabbitvcs import gettext
++
++_ = gettext.gettext
++initialize_locale()
++
++usage = _("""Usage: rabbitvcs-dfm-action <module> [path1] [path2] ...
++
++Available modules:
++    about, add, annotate, applypatch, branch, branches, browser, changes,
++    checkmods, checkout, clean, clone, commit, createpatch, create, delete,
++    diff, editconflicts, export, ignore, import, lock, log, merge, properties,
++    push, relocate, remotes, rename, markresolved, reset, revert, settings,
++    stage, switch, tags, unstage, unlock, update, updateto
++""")
++
++args = sys.argv
++
++if len(args) < 2 or args[1] in ("-h", "--help"):
++    raise SystemExit(usage)
++
++args.pop(0)  # remove this script's path
++module = args.pop(0)
++
++# Modules that don't require file paths (e.g., about dialog)
++no_path_modules = {"about", "settings"}
++
++# Expand relative paths to absolute
++for i, arg in enumerate(args):
++    if os.path.exists(arg):
++        args[i] = os.path.abspath(arg)
++
++if not args and module not in no_path_modules:
++    sys.stderr.write("Error: No paths provided\n")
++    sys.exit(1)
++
++launch_ui_window(module, args)
+diff --git a/clients/dfm/rabbitvcs-dfm.conf b/clients/dfm/rabbitvcs-dfm.conf
+new file mode 100644
+index 0000000..05cff35
+--- /dev/null
++++ b/clients/dfm/rabbitvcs-dfm.conf
+@@ -0,0 +1,294 @@
++[Menu Entry]
++Version=1.0
++Actions=FILE_MENU:BLANK_MENU
++
++[Menu Action FILE_MENU]
++Name=RabbitVCS
++X-DFM-MenuTypes=SingleFile:SingleDir:MultiFiles:MultiDirs:FileAndDir
++Actions=SVN_UPDATE:SVN_COMMIT:SVN_LOG:GIT_STATUS:GIT_COMMIT:GIT_PUSH:GIT_PULL:GIT_LOG:GIT_CREATE_PATCH:GIT_APPLY_PATCH:DIFF:ABOUT
++
++[Menu Action BLANK_MENU]
++Name=RabbitVCS
++X-DFM-MenuTypes=BlankSpace
++Actions=BLANK_SVN_UPDATE:BLANK_SVN_COMMIT:BLANK_GIT_STATUS:BLANK_GIT_COMMIT:SVN_CREATE_REPO:GIT_CREATE_REPO:SCHANGE:GPROPS:ABOUT
++
++#
++# SVN file actions
++#
++[Menu Action SVN_UPDATE]
++Name=SVN Update
++Exec=rabbitvcs-dfm-action update %F
++X-DFM-PosNum=10
++
++[Menu Action SVN_COMMIT]
++Name=SVN Commit
++Exec=rabbitvcs-dfm-action commit %F
++X-DFM-PosNum=20
++
++[Menu Action SVN_LOG]
++Name=SVN Show Log
++Exec=rabbitvcs-dfm-action log %F
++X-DFM-PosNum=30
++
++[Menu Action SVN_ADD]
++Name=SVN Add
++Exec=rabbitvcs-dfm-action add %F
++X-DFM-PosNum=40
++
++[Menu Action SVN_DELETE]
++Name=SVN Delete
++Exec=rabbitvcs-dfm-action delete %F
++X-DFM-PosNum=50
++
++[Menu Action SVN_REVERT]
++Name=SVN Revert
++Exec=rabbitvcs-dfm-action revert %F
++X-DFM-PosNum=60
++
++[Menu Action SVN_RESOLVE]
++Name=SVN Resolve
++Exec=rabbitvcs-dfm-action markresolved %F
++X-DFM-PosNum=70
++
++[Menu Action SVN_PROPERTIES]
++Name=SVN Properties
++Exec=rabbitvcs-dfm-action properties %F
++X-DFM-PosNum=80
++
++[Menu Action SVN_BRANCH_TAG]
++Name=SVN Branch/Tag
++Exec=rabbitvcs-dfm-action branch %F
++X-DFM-PosNum=90
++
++[Menu Action SVN_SWITCH]
++Name=SVN Switch
++Exec=rabbitvcs-dfm-action switch %F
++X-DFM-PosNum=100
++
++[Menu Action SVN_MERGE]
++Name=SVN Merge
++Exec=rabbitvcs-dfm-action merge %F
++X-DFM-PosNum=110
++
++[Menu Action SVN_DIFF]
++Name=SVN Diff
++Exec=rabbitvcs-dfm-action diff %F
++X-DFM-PosNum=120
++
++[Menu Action SVN_BROWSER]
++Name=SVN Repo Browser
++Exec=rabbitvcs-dfm-action browser %F
++X-DFM-PosNum=130
++
++[Menu Action SVN_CHECKMODS]
++Name=SVN Check Modifications
++Exec=rabbitvcs-dfm-action checkmods %F
++X-DFM-PosNum=140
++
++[Menu Action SVN_EXPORT]
++Name=SVN Export
++Exec=rabbitvcs-dfm-action export %F
++X-DFM-PosNum=150
++
++[Menu Action SVN_CREATE_PATCH]
++Name=SVN Create Patch
++Exec=rabbitvcs-dfm-action createpatch %F
++X-DFM-PosNum=160
++
++[Menu Action SVN_APPLY_PATCH]
++Name=SVN Apply Patch
++Exec=rabbitvcs-dfm-action applypatch %F
++X-DFM-PosNum=170
++
++[Menu Action SVN_LOCK]
++Name=SVN Lock
++Exec=rabbitvcs-dfm-action lock %F
++X-DFM-PosNum=180
++
++[Menu Action SVN_UNLOCK]
++Name=SVN Unlock
++Exec=rabbitvcs-dfm-action unlock %F
++X-DFM-PosNum=190
++
++[Menu Action SVN_RENAME]
++Name=SVN Rename
++Exec=rabbitvcs-dfm-action rename %F
++X-DFM-PosNum=200
++
++[Menu Action SVN_RELOCATE]
++Name=SVN Relocate
++Exec=rabbitvcs-dfm-action relocate %F
++X-DFM-PosNum=210
++
++[Menu Action SVN_CLEANUP]
++Name=SVN Cleanup
++Exec=rabbitvcs-dfm-action cleanup %F
++X-DFM-PosNum=220
++
++#
++# Git file actions
++#
++[Menu Action GIT_STATUS]
++Name=Git Status
++Exec=rabbitvcs-dfm-action changes %F
++Separator=Top
++X-DFM-PosNum=1000
++
++[Menu Action GIT_COMMIT]
++Name=Git Commit
++Exec=rabbitvcs-dfm-action commit %F
++X-DFM-PosNum=1010
++
++[Menu Action GIT_PUSH]
++Name=Git Push
++Exec=rabbitvcs-dfm-action push %F
++X-DFM-PosNum=1020
++
++[Menu Action GIT_PULL]
++Name=Git Pull
++Exec=rabbitvcs-dfm-action update %F
++X-DFM-PosNum=1030
++
++[Menu Action GIT_LOG]
++Name=Git Show Log
++Exec=rabbitvcs-dfm-action log %F
++X-DFM-PosNum=1040
++
++[Menu Action GIT_ADD]
++Name=Git Add
++Exec=rabbitvcs-dfm-action add %F
++X-DFM-PosNum=1050
++
++[Menu Action GIT_DELETE]
++Name=Git Delete
++Exec=rabbitvcs-dfm-action delete %F
++X-DFM-PosNum=1060
++
++[Menu Action GIT_REVERT]
++Name=Git Revert
++Exec=rabbitvcs-dfm-action revert %F
++X-DFM-PosNum=1070
++
++[Menu Action GIT_RESET]
++Name=Git Reset
++Exec=rabbitvcs-dfm-action reset %F
++X-DFM-PosNum=1080
++
++[Menu Action GIT_CLEAN]
++Name=Git Clean
++Exec=rabbitvcs-dfm-action clean %F
++X-DFM-PosNum=1090
++
++[Menu Action GIT_BRANCH]
++Name=Git Branch
++Exec=rabbitvcs-dfm-action branches %F
++X-DFM-PosNum=1100
++
++[Menu Action GIT_TAGS]
++Name=Git Tags
++Exec=rabbitvcs-dfm-action tags %F
++X-DFM-PosNum=1110
++
++[Menu Action GIT_MERGE]
++Name=Git Merge
++Exec=rabbitvcs-dfm-action merge %F
++X-DFM-PosNum=1120
++
++[Menu Action GIT_DIFF]
++Name=Git Diff
++Exec=rabbitvcs-dfm-action diff %F
++X-DFM-PosNum=1130
++
++[Menu Action GIT_CREATE_PATCH]
++Name=Git Create Patch
++Exec=rabbitvcs-dfm-action createpatch %F
++Separator=Top
++X-DFM-PosNum=1140
++
++[Menu Action GIT_APPLY_PATCH]
++Name=Git Apply Patch
++Exec=rabbitvcs-dfm-action applypatch %F
++X-DFM-PosNum=1150
++
++[Menu Action GIT_RENAME]
++Name=Git Rename
++Exec=rabbitvcs-dfm-action rename %F
++X-DFM-PosNum=1160
++
++[Menu Action GIT_EXPORT]
++Name=Git Export
++Exec=rabbitvcs-dfm-action export %F
++X-DFM-PosNum=1170
++
++[Menu Action GIT_REMOTES]
++Name=Git Remotes
++Exec=rabbitvcs-dfm-action remotes %F
++X-DFM-PosNum=1180
++
++#
++# Blank space SVN actions
++#
++[Menu Action BLANK_SVN_UPDATE]
++Name=SVN Update
++Exec=rabbitvcs-dfm-action update %p
++X-DFM-PosNum=10
++
++[Menu Action BLANK_SVN_COMMIT]
++Name=SVN Commit
++Exec=rabbitvcs-dfm-action commit %p
++X-DFM-PosNum=20
++
++[Menu Action SVN_CREATE_REPO]
++Name=SVN Create Repository Here
++Exec=rabbitvcs-dfm-action create %p
++Separator=Top
++X-DFM-PosNum=30
++
++[Menu Action SVN_IMPORT]
++Name=SVN Import
++Exec=rabbitvcs-dfm-action import %p
++X-DFM-PosNum=40
++
++#
++# Blank space Git actions
++#
++[Menu Action BLANK_GIT_STATUS]
++Name=Git Status
++Exec=rabbitvcs-dfm-action changes %p
++Separator=Top
++X-DFM-PosNum=1000
++
++[Menu Action BLANK_GIT_COMMIT]
++Name=Git Commit
++Exec=rabbitvcs-dfm-action commit %p
++X-DFM-PosNum=1010
++
++[Menu Action GIT_CREATE_REPO]
++Name=Git Create Repository Here
++Exec=rabbitvcs-dfm-action clone %p
++X-DFM-PosNum=1020
++
++#
++# Common actions (appear in both file and blank contexts)
++#
++[Menu Action DIFF]
++Name=Diff
++Exec=rabbitvcs-dfm-action diff %F
++Separator=Top
++X-DFM-PosNum=2000
++
++[Menu Action SCHANGE]
++Name=Check Modifications
++Exec=rabbitvcs-dfm-action checkmods %p
++Separator=Top
++X-DFM-PosNum=2010
++
++[Menu Action GPROPS]
++Name=Properties
++Exec=rabbitvcs-dfm-action properties %p
++X-DFM-PosNum=2020
++
++[Menu Action ABOUT]
++Name=About RabbitVCS
++Exec=rabbitvcs-dfm-action about
++X-DFM-PosNum=3000
+diff --git a/rabbitvcs/clients/__init__.py b/rabbitvcs/clients/__init__.py
+new file mode 100644
+index 0000000..1c6e38b
+--- /dev/null
++++ b/rabbitvcs/clients/__init__.py
+@@ -0,0 +1 @@
++# RabbitVCS file manager client modules
+diff --git a/rabbitvcs/clients/dfm/__init__.py b/rabbitvcs/clients/dfm/__init__.py
+new file mode 100644
+index 0000000..5dc990c
+--- /dev/null
++++ b/rabbitvcs/clients/dfm/__init__.py
+@@ -0,0 +1 @@
++# dde-file-manager integration for RabbitVCS
+-- 
+2.51.0
+
